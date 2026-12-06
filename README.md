@@ -1,5 +1,7 @@
 # Dota Wrapped
 
+To open the website plesae go to https://dznielb.github.io/Dota-2-Wrapped-2026/
+
 A Spotify Wrapped-style year recap for Dota 2 players. Enter a Dota Friend ID and get 20 story-style slides (hours played, top heroes, streaks, friends, a share card and more) built from your public matches on [OpenDota](https://www.opendota.com).
 
 Static site: plain HTML, CSS and JavaScript modules. No backend, no build step, no login, no tracking. The only network calls are to the OpenDota API (data) and, when you press "Download image", to jsDelivr for html2canvas.
