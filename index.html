@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A Spotify Wrapped-style year recap for Dota 2, built from your public OpenDota match data.">
+<!-- The page may only talk to OpenDota (data) and, for the image export, jsDelivr (html2canvas). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://api.opendota.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Dota Wrapped</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<main id="landing" class="screen" hidden>
+  <h1>Dota Wrapped <span id="landing-year"></span></h1>
+  <p>Your year in Dota 2, built from your public matches on OpenDota. No login, no tracking.</p>
+  <form id="landing-form">
+    <label for="player-input" class="sub" style="flex-basis:100%">Dota Friend ID, Steam ID, or a link to your OpenDota / Dotabuff / Stratz profile</label>
+    <input id="player-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+    <button class="btn" type="submit">Show my Wrapped</button>
+  </form>
+  <p id="landing-error" class="error" role="alert" hidden></p>
+  <p><a href="?demo=1">See a demo with sample data</a></p>
+  <p class="foot">Not affiliated with Valve or Spotify. Data from OpenDota.</p>
+</main>
+
+<main id="loading" class="screen" hidden>
+  <h1 id="loading-title">Loading your matches…</h1>
+  <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-meter"><i></i></div>
+  <p id="loading-label" aria-live="polite"></p>
+  <p class="note">OpenDota allows about one request per second, so this takes up to half a minute the first time.</p>
+</main>
+
+<main id="problem" class="screen" hidden>
+  <h1 id="problem-title">Something went wrong</h1>
+  <p id="problem-msg" role="alert"></p>
+  <div id="problem-help" class="help" hidden>
+    <strong>No matches found? Check these two things:</strong>
+    <ol>
+      <li>Your Friend ID: in Dota 2 open your profile (click your name). The number shown there is your Friend ID. You can also paste a link to your OpenDota, Dotabuff or Stratz profile.</li>
+      <li>Public match data: in Dota 2 open Settings (gear icon), then Options, then Social, and turn on "Expose Public Match Data". Games played while it was off cannot be loaded, and new games take a few minutes to show up.</li>
+    </ol>
+  </div>
+  <div class="row wrap">
+    <button class="btn" id="problem-retry" type="button">Try again</button>
+    <button class="btn ghost" id="problem-back" type="button">Use another ID</button>
+  </div>
+  <p class="foot">Not affiliated with Valve or Spotify. Data from OpenDota.</p>
+</main>
+
+<div id="story" hidden>
+  <header class="story-top">
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <div class="tools">
+      <div class="modes" id="modes" role="group" aria-label="Game mode filter"></div>
+      <div class="tools-right">
+        <button class="icon-btn" id="pause-btn" type="button" aria-pressed="false" aria-label="Pause slideshow">Pause</button>
+        <button class="icon-btn" id="grid-btn" type="button" aria-label="Show all slides">All slides</button>
+      </div>
+    </div>
+  </header>
+  <section id="slide" tabindex="-1" aria-live="polite"></section>
+  <div class="story-foot">Not affiliated with Valve or Spotify. Data from OpenDota.</div>
+  <div id="grid" hidden></div>
+</div>
+
+<dialog id="receipts" aria-labelledby="receipts-title">
+  <div class="dlg-head"><strong id="receipts-title"></strong><button class="icon-btn" id="receipts-close" type="button">Close</button></div>
+  <div class="dlg-body" id="receipts-body"></div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
