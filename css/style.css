@@ -81,8 +81,10 @@ img { max-width: 100%; }
   flex-direction: column;
   justify-content: center;
   gap: var(--space-4);
-  background: radial-gradient(circle at 50% 12%, rgba(52, 211, 153, 0.16) 0%, transparent 60%);
 }
+/* the start, loading and error screens: the glow sits on the whole page, so on a wide screen it fades out
+   softly instead of stopping at the edges of the 420px column */
+body:has(.screen:not([hidden])) { background: radial-gradient(56rem 34rem at 50% 0%, rgba(52, 211, 153, 0.16), transparent 70%) no-repeat, var(--page); }
 .screen h1 { margin: 0; font-weight: 900; font-size: clamp(2.6rem, 13vw, 3.4rem); line-height: 0.98; letter-spacing: -0.035em; }
 #landing-year { color: var(--emerald); font-variant-numeric: tabular-nums; }
 #loading h1, #problem h1 { font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.12; letter-spacing: -0.02em; }
