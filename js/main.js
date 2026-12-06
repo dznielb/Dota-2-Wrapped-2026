@@ -45,8 +45,8 @@ const errorMessage = (e) => (e instanceof ApiError ? e.message : 'Something unex
 
 // ---- the story
 const story = createStory({
-  story: $('story'), bars: $('bars'), modes: $('modes'), slide: $('slide'), gridBtn: $('grid-btn'), pauseBtn: $('pause-btn'),
-  grid: $('grid'), dialog: $('receipts'), dialogTitle: $('receipts-title'), dialogBody: $('receipts-body'), dialogClose: $('receipts-close'),
+  story: $('story'), bars: $('bars'), modes: $('modes'), slide: $('slide'), pauseBtn: $('pause-btn'),
+  dialog: $('receipts'), dialogTitle: $('receipts-title'), dialogBody: $('receipts-body'), dialogClose: $('receipts-close'),
 }, {
   get mode() { return state.mode; },
   get expanded() { return state.expanded; },

@@ -9,6 +9,7 @@ import { shareSlide } from './share.js';
 
 // ---------------------------------------------------------------- shared bits
 const heroName = (r, id) => S.heroName(r.constants, id);
+const when = (ts) => h('time', {}, shortDate(ts)); // dates never count up
 const winText = (win) => h('span', { class: win ? 'win' : 'loss' }, win ? 'Win' : 'Loss');
 const wrClass = (wr) => (wr >= 0.5 ? 'win' : 'loss');
 // Explanations stay folded behind a small "i" so a slide shows numbers first, words only on request.
@@ -100,7 +101,7 @@ function heroRow(r, hero, app) {
     onclick: () => app.popup(`${name}: ${hero.games} matches`, matchList(S.heroMatches(r.view, hero.hero_id))) },
   portrait(r.constants, hero.hero_id),
   h('div', { class: 'grow' }, h('div', { class: 'name' }, name), h('div', { class: 'sub' }, `${hero.games} games, ${pct(hero.share)} of your matches`)),
-  stat(pct(hero.winRate), 'win rate'));
+  stat(h('span', { class: wrClass(hero.winRate) }, pct(hero.winRate)), 'win rate'));
   return h('div', { class: 'hero-row' }, main,
     h('div', { class: 'note' }, `K/D/A ${fmt(hero.avg.kills, 1)} / ${fmt(hero.avg.deaths, 1)} / ${fmt(hero.avg.assists, 1)}`),
     rating && h('div', { class: 'row wrap' },
@@ -198,7 +199,7 @@ export const SLIDES = [
           r.count > 0 && h('span', { class: 'pill' }, `${fmt(r.count)} matches`),
           r.habits?.server && h('span', { class: 'pill' }, `Main server: ${r.habits.server.name}`)),
         r.count === 0 && h('p', { class: 'sub' }, 'No matches in this mode. Pick another mode above.'),
-        h('p', { class: 'note' }, `Based on your public matches on OpenDota, up to ${today}. Matches played while Expose Public Match Data was off, or very recent ones, may be missing.`),
+        h('p', { class: 'note' }, 'Based on your public matches on OpenDota, up to ', h('time', {}, today), '. Matches played while Expose Public Match Data was off, or very recent ones, may be missing.'),
         app.demo && h('p', { class: 'note' }, 'Sample data, not a real player.'),
         h('p', { class: 'note' }, 'Tap to continue'));
     },
@@ -210,7 +211,7 @@ export const SLIDES = [
       return slide('Where it started', `Your first match of ${r.year}`,
         portrait(r.constants, m.hero_id, true),
         h('div', { class: 'hero-name' }, heroName(r, m.hero_id)),
-        h('p', { class: 'sub' }, winText(win), ` on ${shortDate(m.start_time)}`),
+        h('p', { class: 'sub' }, winText(win), ' on ', when(m.start_time)),
         h('div', { class: 'grid2' }, stat(kda(m), 'kills / deaths / assists'), stat(fmt(m.gold_per_min), 'gold per minute')),
         matchLink(m.match_id, 'View match'));
     },
@@ -224,7 +225,7 @@ export const SLIDES = [
         h('div', { class: 'hero-num' }, fmt(t.hours, t.hours < 10 ? 1 : 0)),
         h('p', { class: 'sub' }, `hours in ${fmt(t.matches)} matches${t.days >= 1 ? `, ${fmt(t.days, 1)} full days` : ''}`),
         c && h('p', {}, `You could have ${c.verb} ${c.name} ${c.count > 1 ? `${fmt(c.count)} times` : 'once'} instead.`),
-        r.busiest && card(h('div', { class: 'kicker' }, 'Busiest day'), h('b', {}, dayLabel(r.busiest.date)),
+        r.busiest && card(h('div', { class: 'kicker' }, 'Busiest day'), h('b', {}, h('time', {}, dayLabel(r.busiest.date))),
           h('div', { class: 'sub' }, `${r.busiest.matches} matches, ${hoursText(r.busiest.seconds / 3600)}, ${pct(r.busiest.winRate)} wins`)),
         card(h('div', { class: 'kicker' }, 'Spent dead, estimated'), h('b', {}, `about ${fmt(r.dead.hours, r.dead.hours < 10 ? 1 : 0)} hours`),
           note(`Estimated: your deaths × about ${C.RESPAWN_SECONDS.normal} s of respawn (${C.RESPAWN_SECONDS.turbo} s in Turbo). OpenDota has no total for this.`)));
@@ -306,7 +307,7 @@ export const SLIDES = [
     id: 'streaks', title: 'Streaks and tilt', why: 'no streaks', available: (r) => !!(r.streaks?.win || r.streaks?.loss),
     render(r) {
       const st = r.streaks;
-      const dates = (x) => (x.from === x.to ? shortDate(x.from) : `${shortDate(x.from)} to ${shortDate(x.to)}`);
+      const dates = (x) => (x.from === x.to ? when(x.from) : [when(x.from), ' to ', when(x.to)]);
       const t = r.tilt;
       return slide('Streaks', 'Hot streaks and tilt',
         st.win && card(h('div', { class: 'kicker' }, 'Longest win streak'), h('div', { class: 'hero-num win' }, st.win.length), h('div', { class: 'sub' }, dates(st.win))),
@@ -322,7 +323,7 @@ export const SLIDES = [
     render(r) {
       const cell = (x) => (x.value == null ? h('td', {}, '–') : h('td', {},
         h('b', {}, x.field === 'duration' ? clock(x.value) : fmt(x.value)), h('div', { class: 'note' }, `${heroName(r, x.match.hero_id)}, ${kda(x.match)}, `, winText(x.win)),
-        h('div', { class: 'note' }, shortDate(x.match.start_time), ', ', matchLink(x.match.match_id, 'open'))));
+        h('div', { class: 'note' }, when(x.match.start_time), ', ', matchLink(x.match.match_id, 'open'))));
       return slide('Records', 'Personal bests',
         h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Non-Turbo'), h('th', {}, 'Turbo'))),
           h('tbody', {}, r.bests.standard.map((x, i) => h('tr', {}, h('th', { scope: 'row' }, x.label), cell(x), cell(r.bests.turbo[i]))))),
@@ -373,7 +374,7 @@ export const SLIDES = [
           cardFor('Lucky Charm', p.luckyCharm, p.luckyCharm && `${pct(p.luckyCharm.winRate)} win rate together over ${p.luckyCharm.games} games`),
           cardFor('Stop Queuing With', p.stopQueuing, p.stopQueuing && `Only ${pct(p.stopQueuing.winRate)} win rate together over ${p.stopQueuing.games} games`),
           cardFor('Marathon', p.marathon, p.marathon && `${clock(p.marathon.longest.duration)} longest game together`, p.marathon && matchLink(p.marathon.longest.match_id)),
-          cardFor('Tilt Enabler', p.tiltEnabler, p.tiltEnabler && `${p.tiltEnabler.lossStreak.length} losses in a row together, from ${shortDate(p.tiltEnabler.lossStreak.from)}`)),
+          cardFor('Tilt Enabler', p.tiltEnabler, p.tiltEnabler && [`${p.tiltEnabler.lossStreak.length} losses in a row together, from `, when(p.tiltEnabler.lossStreak.from)])),
         h('div', { class: 'row wrap' }, allModes(), note('Counts games where the friend was on your team. Win-rate cards need 5+ games together.')));
     },
   },
@@ -403,15 +404,73 @@ export const SLIDES = [
       return slide('Time Machine', `${tm.year} vs ${tm.year - 1}`,
         h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, String(tm.year - 1)), h('th', {}, String(tm.year)), h('th', {}, ''))),
           h('tbody', {}, rows.map(([label, f, key]) => h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, f(p)), h('td', {}, h('b', {}, f(c))), h('td', {}, key ? arrow(c[key], p[key]) : ''))))),
-        h('p', { class: 'sub' }, tm.range.ended ? 'Full year, both years' : `Jan 1 to ${end}, both years`),
+        h('p', { class: 'sub' }, tm.range.ended ? 'Full year, both years' : h('time', {}, `Jan 1 to ${end}, both years`)),
         note(`Uses the ${MODE_LABELS[r.mode]} filter for both years. The MMR figure is the same wins-minus-losses estimate as on the ranked slide.`));
     },
   },
   { id: 'share', title: 'Your Wrapped card', why: '', available: (r) => r.count > 0, render: shareSlide },
 ];
 
+// ---------------------------------------------------------------- count-up
+// Numbers as they appear on screen: digit runs joined by locale separators (1,234 / 1.234,5 / 2.7).
+const NUMBER = /\d+(?:[.,\u00a0\u202f]\d+)*/g;
+
+// Writes n into the digit slots of tok, keeping its separators and decimals: ('1,234', 87) -> '87', ('2.7', 13) -> '1.3'.
+export function fillNumber(tok, n) {
+  const slots = tok.replace(/\D/g, '').length;
+  const digits = String(Math.min(n, 10 ** slots - 1)).padStart(slots, '0');
+  let i = 0;
+  const filled = tok.replace(/\d/g, () => digits[i++]);
+  const dec = filled.search(/\D(?=\d{1,2}$)/); // a decimal mark has 1-2 digits after it; a group mark has 3
+  const whole = dec === -1 ? filled : filled.slice(0, dec);
+  return whole.replace(/^[0\D]+(?=\d)/, '') + (dec === -1 ? '' : filled.slice(dec));
+}
+
+// Every number in the slide's text counts up from 0, except dates (<time>), badges, links, clock times and years. Hero rows are buttons, so buttons are not skipped.
+function countUp(root) {
+  const skip = 'time, a, details, .share-preview, .badge'; // "Top 9%" badges read better standing still
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (t) => (t.parentElement.closest(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const jobs = [];
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const text = t.nodeValue;
+    const parts = [...text.matchAll(NUMBER)].filter((m) => {
+      const near = (text[m.index - 1] ?? '') + (text[m.index + m[0].length] ?? ''); // a number can start or end the text
+      return !near.includes(':') && !/^(19|20)\d\d$/.test(m[0]) && Number(m[0].replace(/\D/g, '')) >= 2;
+    });
+    if (parts.length) jobs.push({ t, text, parts });
+  }
+  if (!jobs.length) return;
+  const start = performance.now();
+  let done = false;
+  const write = (p) => {
+    const eased = 1 - (1 - p) ** 3;
+    for (const { t, text, parts } of jobs) {
+      let out = '';
+      let last = 0;
+      for (const m of parts) {
+        const target = Number(m[0].replace(/\D/g, ''));
+        out += text.slice(last, m.index) + (p < 1 ? fillNumber(m[0], Math.round(target * eased)) : m[0]);
+        last = m.index + m[0].length;
+      }
+      t.nodeValue = out + text.slice(last);
+    }
+  };
+  const tick = (now) => {
+    if (done) return;
+    const p = Math.min(1, (now - start) / 650);
+    write(p);
+    if (p < 1) requestAnimationFrame(tick); else done = true;
+  };
+  write(0); // start from 0 straight away, no flash of the final numbers
+  requestAnimationFrame(tick);
+  // frames pause in background tabs: make sure the real numbers are always what is left on screen
+  setTimeout(() => { if (!done) { done = true; write(1); } }, 900);
+}
+
 // ---------------------------------------------------------------- the player
-// els: { story, bars, modes, slide, gridBtn, pauseBtn, grid, dialog, dialogTitle, dialogBody, dialogClose }
+// els: { story, bars, modes, slide, pauseBtn, dialog, dialogTitle, dialogBody, dialogClose }
 // app: { mode, expanded, autoTurbo, demo, loadingBenchmarks, setMode, toggleExpanded, refresh, back }
 export function createStory(els, app) {
   let report = null;
@@ -419,9 +478,9 @@ export function createStory(els, app) {
   let index = 0;
   let userPaused = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   let holding = false;
-  let gridOpen = false;
+  const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  const isPaused = () => userPaused || holding || gridOpen || els.dialog.open || document.hidden;
+  const isPaused = () => userPaused || holding || els.dialog.open || document.hidden;
   const syncPause = () => {
     els.story.classList.toggle('paused', isPaused());
     els.pauseBtn.setAttribute('aria-pressed', String(userPaused));
@@ -437,11 +496,19 @@ export function createStory(els, app) {
     els.modes.replaceChildren(...C.MODES.map((m) => h('button', { type: 'button', 'aria-pressed': String(m === app.mode), onclick: () => app.setMode(m) }, MODE_LABELS[m])));
   }
 
+  // Redrawing the same slide (mode switch, percentiles arriving, top-10 toggle) must not restart its bar,
+  // so bars are only rebuilt when the slide count changes and only re-classed when the slide changes.
+  let barsAt = -1;
   function paintBars() {
-    els.bars.replaceChildren(...slides.map((_, i) => h('i', { class: i < index ? 'done' : i === index ? 'current' : '' })));
-    const cur = els.bars.children[index];
-    cur?.addEventListener('animationend', next, { once: true });
+    if (els.bars.children.length !== slides.length) {
+      els.bars.replaceChildren(...slides.map(() => h('i')));
+      barsAt = -1;
+    }
+    if (barsAt === index) return;
+    barsAt = index;
+    [...els.bars.children].forEach((b, i) => { b.className = i < index ? 'done' : i === index ? 'current' : ''; });
   }
+  els.bars.addEventListener('animationend', (e) => { if (e.target === els.bars.children[index]) next(); });
 
   function paint() {
     const s = slides[index];
@@ -453,10 +520,27 @@ export function createStory(els, app) {
     els.slide.scrollTop = 0;
     paintBars();
     syncPause();
+    if (!calm()) celebrate(node);
+  }
+
+  // Wrapped-style entrances: headline words pop in one by one, and every number on the slide counts up fast.
+  function celebrate(node) {
+    const title = node.querySelector(':scope > h2');
+    if (title && !title.children.length) {
+      const words = title.textContent.split(' ');
+      title.replaceChildren(...words.flatMap((w, i) => {
+        const span = h('span', { class: 'w' }, w);
+        span.style.animationDelay = `${0.08 + i * 0.07}s`;
+        return i ? [' ', span] : [span];
+      }));
+    }
+    countUp(node);
   }
 
   function go(i, focus = true) {
-    index = Math.max(0, Math.min(slides.length - 1, i));
+    const target = Math.max(0, Math.min(slides.length - 1, i));
+    if (target === index) return;
+    index = target;
     paint();
     if (focus) els.slide.focus({ preventScroll: true });
   }
@@ -469,22 +553,6 @@ export function createStory(els, app) {
     els.dialog.showModal();
     syncPause();
   }
-
-  function openGrid() {
-    gridOpen = true;
-    const skipped = SLIDES.filter((s) => !slides.includes(s));
-    els.grid.replaceChildren(
-      h('div', { class: 'row spread' }, h('h2', { class: 'flat-h2' }, 'All slides'), h('button', { class: 'icon-btn', type: 'button', onclick: closeGrid }, 'Close')),
-      h('div', { class: 'tiles' }, slides.map((s, i) => h('button', { class: `tile${i === index ? ' current' : ''}`, type: 'button', onclick: () => { closeGrid(); go(i); } }, h('small', {}, `${i + 1}`), s.title))),
-      skipped.length > 0 && h('p', { class: 'note' }, `Skipped, not enough data: ${skipped.map((s) => `${s.title} (${s.why})`).join('; ')}.`),
-      h('div', { class: 'row wrap' },
-        !app.demo && h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.refresh() }, 'Refresh my matches'),
-        h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.back() }, 'Use another ID')));
-    els.grid.hidden = false;
-    syncPause();
-    els.grid.querySelector('button')?.focus();
-  }
-  function closeGrid() { gridOpen = false; els.grid.hidden = true; syncPause(); }
 
   // --- input: tap zones, hold to pause, keys
   const interactive = (t) => t.closest('button, a, input, summary, select, label, dialog');
@@ -509,13 +577,10 @@ export function createStory(els, app) {
   });
   document.addEventListener('keydown', (e) => {
     if (els.story.hidden || els.dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'Escape' && gridOpen) closeGrid();
-    else if (gridOpen) return;
-    else if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowRight') next();
     else if (e.key === 'ArrowLeft') prev();
   });
   document.addEventListener('visibilitychange', syncPause);
-  els.gridBtn.addEventListener('click', openGrid);
   els.pauseBtn.addEventListener('click', () => { userPaused = !userPaused; syncPause(); });
   els.dialogClose.addEventListener('click', () => els.dialog.close());
   els.dialog.addEventListener('close', syncPause);

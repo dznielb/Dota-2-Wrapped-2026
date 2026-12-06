@@ -121,5 +121,8 @@ export function shareSlide(r, app) {
       h('button', { class: 'btn small ghost', type: 'button', onclick: async () => {
         try { await navigator.clipboard.writeText(link); say('Link copied.'); } catch { say(`Copy this link: ${link}`); }
       } }, 'Copy link')),
-    status);
+    status,
+    h('div', { class: 'row wrap' },
+      !app.demo && h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.refresh() }, 'Refresh my matches'),
+      h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.back() }, 'Use another ID')));
 }
