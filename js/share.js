@@ -19,21 +19,21 @@ export function buildCard(r, { avatars = true } = {}) {
   const ordered = (items) => h('ol', {}, items.map((x) => h('li', {}, x)));
   const today = new Date(r.today).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   return h('div', { class: 'share-card' },
-    h('div', { class: 'sc-row' }, person(r.profile.avatar, name), h('div', {}, h('div', { class: 'sc-sub' }, `Dota Wrapped ${r.year} · ${MODE_LABELS[r.mode]}`), h('b', {}, name))),
+    h('div', { class: 'sc-row' }, person(r.profile.avatar, name), h('div', {}, h('div', { class: 'sc-sub' }, `Dota Wrapped ${r.year}, ${MODE_LABELS[r.mode]}`), h('b', {}, name))),
     h('h1', {}, r.identity.title, h('br'), h('span', { class: 'sc-sub' }, r.identity.type)),
     h('div', { class: 'sc-row' },
-      r.loyalty && h('span', {}, `${r.loyalty.label} · ${pct(r.loyalty.share)} on ${heroName(r.constants, r.loyalty.hero_id)}`),
+      r.loyalty && h('span', {}, `${r.loyalty.label}, ${pct(r.loyalty.share)} on ${heroName(r.constants, r.loyalty.hero_id)}`),
       r.era && h('span', {}, `Era: ${r.era.name}`)),
     h('div', { class: 'sc-grid' },
       cell(fmt(r.played.hours, r.played.hours < 10 ? 1 : 0), 'hours'), cell(fmt(r.played.matches), 'matches'),
       cell(pct(r.view.filter((m) => (m.player_slot < 128) === m.radiant_win).length / r.view.length), 'win rate'),
       cell(fmt(t.kda, 2), 'KDA'), cell(`${fmt(t.avgGpm)}/${fmt(t.avgXpm)}`, 'GPM / XPM'),
       cell(r.sides ? pct(r.sides.radiant.share) : '–', 'Radiant'), cell(pct(turboShare), 'Turbo')),
-    r.heroes.length > 0 && h('div', {}, h('h3', {}, 'Top heroes'), ordered(r.heroes.slice(0, 5).map((x) => `${heroName(r.constants, x.hero_id)} · ${x.games} games · ${pct(x.winRate)}`))),
+    r.heroes.length > 0 && h('div', {}, h('h3', {}, 'Top heroes'), ordered(r.heroes.slice(0, 5).map((x) => `${heroName(r.constants, x.hero_id)}, ${x.games} games, ${pct(x.winRate)}`))),
     best && h('div', { class: 'sc-row' }, h('b', {}, `Top ${best.rating.overall.topPct}% overall on ${heroName(r.constants, best.hero_id)}`)),
     r.teammates.length > 0 && h('div', {}, h('h3', {}, 'Top teammates'),
       h('div', { class: 'sc-avatars' }, r.teammates.slice(0, 5).map((f) => person(f.peer.avatarfull, f.peer.personaname))),
-      ordered(r.teammates.slice(0, 5).map((f) => `${f.peer.personaname ?? `Player ${f.peer.account_id}`} · ${f.games} games`))),
+      ordered(r.teammates.slice(0, 5).map((f) => `${f.peer.personaname ?? `Player ${f.peer.account_id}`}, ${f.games} games`))),
     (r.items.favorite || r.items.neutral) && h('div', { class: 'sc-row' },
       r.items.favorite && h('span', {}, `Favorite item: ${r.items.favorite.name}`),
       r.items.neutral && h('span', {}, `Neutral item: ${r.items.neutral.name}`)),
@@ -106,8 +106,7 @@ export function shareSlide(r, app) {
 
   const open = (url) => window.open(url, '_blank', 'noopener,noreferrer');
   return h('div', { class: 'slide' },
-    h('div', { class: 'kicker' }, 'Share it'),
-    h('h2', {}, `${r.identity.title} — ${r.identity.type}`),
+    h('div', { class: 'kicker' }, 'Your card'),
     preview,
     h('div', { class: 'share-actions' },
       h('button', { class: 'btn small', type: 'button', onclick: async (e) => {
@@ -122,6 +121,5 @@ export function shareSlide(r, app) {
       h('button', { class: 'btn small ghost', type: 'button', onclick: async () => {
         try { await navigator.clipboard.writeText(link); say('Link copied.'); } catch { say(`Copy this link: ${link}`); }
       } }, 'Copy link')),
-    status,
-    h('p', { class: 'note' }, 'Hero portraits are left off the image because Steam only allows its own site to reuse them.'));
+    status);
 }
