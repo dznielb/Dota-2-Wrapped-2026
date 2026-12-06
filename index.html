@@ -17,9 +17,12 @@
   <p class="lede">Your year in Dota 2.</p>
   <form id="landing-form">
     <label for="player-input" class="field-label">Friend ID or profile link</label>
-    <input id="player-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
-    <button class="btn" type="submit">Show my Wrapped</button>
+    <div class="lookup">
+      <input id="player-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+      <button class="btn" type="submit">Show Wrapped</button>
+    </div>
   </form>
+  <p class="note">In Dota 2, click your name: the number on your profile is your Friend ID.</p>
   <p id="landing-error" class="error" role="alert" hidden></p>
   <p><a class="demo-link" href="?demo=1">Try the demo</a></p>
   <p class="foot">Not affiliated with Valve or Spotify. Data from OpenDota.</p>
@@ -53,16 +56,20 @@
   <header class="story-top">
     <div class="bars" id="bars" aria-hidden="true"></div>
     <div class="modes" id="modes" role="group" aria-label="Game mode filter"></div>
+    <div class="meta-row"><span id="story-who"></span><span id="story-count"></span></div>
   </header>
   <section id="slide" tabindex="-1"></section>
+  <p id="slide-status" class="sr-only" aria-live="polite"></p>
   <div class="story-bottom">
-    <button class="icon-btn" id="pause-btn" type="button" aria-pressed="false" aria-label="Pause slideshow">❚❚</button>
-    <span class="story-foot">Not affiliated with Valve or Spotify. Data from OpenDota.</span>
+    <button class="nav-btn" id="pause-btn" type="button" aria-pressed="false" aria-label="Pause slideshow">Pause</button>
+    <button class="nav-btn" id="prev-btn" type="button">Back</button>
+    <button class="nav-btn primary" id="next-btn" type="button">Next</button>
   </div>
+  <p class="story-foot">Not affiliated with Valve or Spotify. Data from OpenDota.</p>
 </div>
 
 <dialog id="receipts" aria-labelledby="receipts-title">
-  <div class="dlg-head"><strong id="receipts-title"></strong><button class="icon-btn" id="receipts-close" type="button">Close</button></div>
+  <div class="dlg-head"><strong id="receipts-title"></strong><button class="nav-btn" id="receipts-close" type="button">Close</button></div>
   <div class="dlg-body" id="receipts-body"></div>
 </dialog>
 
