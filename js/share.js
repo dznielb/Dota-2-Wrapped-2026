@@ -28,13 +28,14 @@ export function buildCard(r, { avatars = true } = {}) {
       cell(fmt(r.played.hours, r.played.hours < 10 ? 1 : 0), 'hours'), cell(fmt(r.played.matches), 'matches'),
       cell(pct(r.view.filter((m) => (m.player_slot < 128) === m.radiant_win).length / r.view.length), 'win rate'),
       cell(fmt(t.kda, 2), 'KDA'), cell(`${fmt(t.avgGpm)}/${fmt(t.avgXpm)}`, 'GPM / XPM'),
-      cell(r.sides ? pct(r.sides.radiant.share) : '–', 'Radiant'), cell(pct(turboShare), 'Turbo')),
+      cell(r.sides ? pct(r.sides.radiant.share) : '–', 'Radiant'),
+      r.mode === 'all' && cell(pct(turboShare), 'Turbo')), // only the All view has Turbo games in it
     r.heroes.length > 0 && h('div', {}, h('h3', {}, 'Top heroes'), ordered(r.heroes.slice(0, 5).map((x) => `${heroName(r.constants, x.hero_id)}, ${x.games} games, ${pct(x.winRate)}`))),
     best && h('div', { class: 'sc-row' }, h('b', {}, `Top ${best.rating.overall.topPct}% overall on ${heroName(r.constants, best.hero_id)}`)),
     r.teammates.length > 0 && h('div', {}, h('h3', {}, 'Top teammates'),
-      h('div', { class: 'sc-avatars' }, r.teammates.slice(0, 5).map((f) => person(f.peer.avatarfull, f.peer.personaname))),
-      ordered(r.teammates.slice(0, 5).map((f) => `${f.peer.personaname ?? `Player ${f.peer.account_id}`}, ${f.games} games`))),
-    (r.items.favorite || r.items.neutral) && h('div', { class: 'sc-row' },
+      h('div', { class: 'sc-avatars sc-optional' }, r.teammates.slice(0, 3).map((f) => person(f.peer.avatarfull, f.peer.personaname))),
+      ordered(r.teammates.slice(0, 3).map((f) => `${f.peer.personaname ?? `Player ${f.peer.account_id}`}, ${f.games} games`))),
+    (r.items.favorite || r.items.neutral) && h('div', { class: 'sc-row sc-optional' },
       r.items.favorite && h('span', {}, `Favorite item: ${r.items.favorite.name}`),
       r.items.neutral && h('span', {}, `Neutral item: ${r.items.neutral.name}`)),
     h('div', { class: 'sc-fine' }, `Based on public matches on OpenDota, up to ${today}. Matches played while Expose Public Match Data was off, or very recent ones, may be missing. Not affiliated with Valve or Spotify.`));
@@ -55,6 +56,13 @@ function loadHtml2canvas() {
   return loading;
 }
 
+// The card is a fixed 1920px tall. If a long name or font still overflows it, drop the optional rows
+// (items, then teammate pictures) so the stats and the fine print always make it onto the image.
+export function fitCard(card) {
+  const optional = [...card.querySelectorAll('.sc-optional')];
+  while (card.scrollHeight > card.clientHeight + 1 && optional.length) optional.pop().remove();
+}
+
 async function render(r, avatars) {
   const html2canvas = await loadHtml2canvas();
   const host = h('div', { 'aria-hidden': 'true' });
@@ -62,6 +70,7 @@ async function render(r, avatars) {
   const card = buildCard(r, { avatars });
   host.append(card);
   document.body.append(host);
+  fitCard(card);
   try {
     const imgs = [...card.querySelectorAll('img')];
     await Promise.race([
@@ -101,12 +110,11 @@ export function shareSlide(r, app) {
   const card = buildCard(r);
   card.classList.add('scaled');
   const preview = h('div', { class: 'share-preview' }, card);
-  const fit = () => { card.style.transform = `scale(${preview.clientWidth / C.SHARE_SIZE.width})`; };
+  const fit = () => { fitCard(card); card.style.transform = `scale(${preview.clientWidth / C.SHARE_SIZE.width})`; };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(preview); else requestAnimationFrame(fit);
 
   const open = (url) => window.open(url, '_blank', 'noopener,noreferrer');
   return h('div', { class: 'slide' },
-    h('div', { class: 'kicker' }, 'Your card'),
     preview,
     h('div', { class: 'share-actions' },
       h('button', { class: 'btn small', type: 'button', onclick: async (e) => {
@@ -124,5 +132,5 @@ export function shareSlide(r, app) {
     status,
     h('div', { class: 'row wrap' },
       !app.demo && h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.refresh() }, 'Refresh my matches'),
-      h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.back() }, 'Use another ID')));
+      h('button', { class: 'btn small ghost', type: 'button', onclick: () => app.back() }, 'Make your own Wrapped')));
 }

@@ -34,18 +34,23 @@ function problem({ title = 'Something went wrong', message, help = false, retry,
 const goHome = () => { location.href = location.pathname; };
 $('problem-back').addEventListener('click', goHome);
 
-function progress(done, total, title, label = '') {
-  $('loading-title').textContent = `${title} ${done}/${total}`;
+// The loader shows a step title and a bar that only moves forward. The number of calls is only known once the
+// friends list arrives, so a running "3/7 -> 8/18" count would jump; the bar takes the larger of old and new.
+let meterAt = 0;
+function progress(fraction, title, label = '') {
+  meterAt = fraction === 0 ? 0 : Math.max(meterAt, Math.min(1, fraction));
+  $('loading-title').textContent = title;
   $('loading-label').textContent = label;
-  $('loading-meter').setAttribute('aria-valuenow', String(Math.round((done / total) * 100)));
-  $('loading-meter').firstElementChild.style.width = `${(done / total) * 100}%`;
+  $('loading-meter').setAttribute('aria-valuenow', String(Math.round(meterAt * 100)));
+  $('loading-meter').firstElementChild.style.width = `${meterAt * 100}%`;
 }
+const CORE_CALLS = 7; // constants, profile, matches, heroes, peers, totals, chat
 
 const errorMessage = (e) => (e instanceof ApiError ? e.message : 'Something unexpected went wrong. Please try again.');
 
 // ---- the story
 const story = createStory({
-  story: $('story'), bars: $('bars'), modes: $('modes'), slide: $('slide'), pauseBtn: $('pause-btn'),
+  story: $('story'), bars: $('bars'), modes: $('modes'), who: $('story-who'), count: $('story-count'), slide: $('slide'), status: $('slide-status'), pauseBtn: $('pause-btn'), prevBtn: $('prev-btn'), nextBtn: $('next-btn'),
   dialog: $('receipts'), dialogTitle: $('receipts-title'), dialogBody: $('receipts-body'), dialogClose: $('receipts-close'),
 }, {
   get mode() { return state.mode; },
@@ -67,7 +72,7 @@ async function loadBenchmarks(count, { strict }) {
   if (!report.ratingsOn) return;
   const ids = S.missingBenchmarks(report, state.raw, count);
   for (const [i, id] of ids.entries()) {
-    if (strict) progress(i, ids.length, 'Loading hero benchmarks…');
+    if (strict) progress(0.9 + (0.1 * i) / ids.length, 'Step 2 of 2: friends and heroes', 'Hero benchmarks');
     try {
       state.raw.benchmarks[id] = await api.benchmark(id);
     } catch (e) {
@@ -91,7 +96,7 @@ async function fetchBenchmarks() {
 async function refreshMatches() {
   const id = state.raw.id;
   try {
-    progress(0, 1, 'Asking OpenDota to refresh…');
+    progress(0, 'Asking OpenDota to refresh…');
     show('loading');
     await api.refresh(id);
     problem({ title: 'Refresh requested', message: 'OpenDota is re-reading your match history. Come back in a few minutes, then reload your Wrapped.', retry: () => load(id), retryLabel: 'Reload my Wrapped' });
@@ -104,9 +109,11 @@ async function refreshMatches() {
 async function load(id) {
   state.demo = false;
   show('loading');
-  progress(0, 7, 'Loading your matches…');
+  progress(0, 'Step 1 of 2: your matches');
   try {
-    state.raw = await api.loadPlayer(id, { onProgress: (p) => progress(p.done, p.total, 'Loading your matches…', p.label) });
+    state.raw = await api.loadPlayer(id, {
+      onProgress: (p) => progress(Math.max(0.001, (0.9 * p.done) / p.total), p.done < CORE_CALLS ? 'Step 1 of 2: your matches' : 'Step 2 of 2: friends and heroes', p.label),
+    });
     await begin(() => loadBenchmarks(C.TOP_HEROES, { strict: true }), () => load(id));
   } catch (e) {
     if (!(e instanceof ApiError)) console.error(e);

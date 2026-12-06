@@ -129,7 +129,7 @@ function cursedSlide(r, app) {
   const heroLine = (title, x, text, onTap) => h('button', { class: 'hero-row', type: 'button', onclick: onTap, 'aria-label': `${title}: ${heroName(r, x.hero_id)}. Show details.` },
     title && h('div', { class: 'kicker' }, title),
     h('div', { class: 'row' }, portrait(r.constants, x.hero_id), h('div', { class: 'grow' }, h('div', { class: 'name' }, heroName(r, x.hero_id)), h('div', { class: 'sub' }, text)),
-      stat(pct(x.winRate), 'win rate')));
+      stat(h('span', { class: wrClass(x.winRate) }, pct(x.winRate)), 'win rate')));
   const pair = (x, verb) => () => app.popup(`${heroName(r, x.hero_id)}`, h('div', {},
     h('p', {}, `${verb} ${heroName(r, x.hero_id)}: ${x.wins} wins and ${x.games - x.wins} losses in ${x.games} games (${pct(x.winRate)}).`),
     note('This comes from OpenDota hero totals for all modes, so there is no match list to show.')));
@@ -152,7 +152,7 @@ function modesSlide(r) {
       h('div', {}, `${rk.journey.from.month}: ${rk.journey.from.name} lobbies → ${rk.journey.to.month}: ${rk.journey.to.name} lobbies`),
       sparkline(rk.months.map((m) => ({ x: m.month, y: tierY(m.tier) }))),
       note('The median average medal of your ranked lobbies each month. It follows the real climb, including Double Downs and calibration.')),
-    rk.mmr && card(h('div', { class: 'sub' }, 'Estimated MMR change'), h('b', { class: rk.mmr.change >= 0 ? 'win' : 'loss' }, signed(rk.mmr.change)),
+    rk.mmr && card(h('div', { class: 'sub' }, 'Estimated MMR change'), h('b', { class: `big-b ${rk.mmr.change >= 0 ? 'win' : 'loss'}` }, signed(rk.mmr.change)),
       note("Estimated. Based on ranked wins minus losses, about 25 each. Doesn't include Double Downs, calibration, or games played while public data was off. Valve doesn't share real MMR history.")),
     h('div', { class: 'kicker' }, 'Game modes'), ...list(r.modes.modes),
     h('div', { class: 'kicker' }, 'Lobby types'), ...list(r.modes.lobbies));
@@ -221,7 +221,7 @@ export const SLIDES = [
     render(r) {
       const t = r.played;
       const c = r.comparison;
-      return slide('Time played', null,
+      return slide('This year you spent', null,
         h('div', { class: 'hero-num' }, fmt(t.hours, t.hours < 10 ? 1 : 0)),
         h('p', { class: 'sub' }, `hours in ${fmt(t.matches)} matches${t.days >= 1 ? `, ${fmt(t.days, 1)} full days` : ''}`),
         c && h('p', {}, `You could have ${c.verb} ${c.name} ${c.count > 1 ? `${fmt(c.count)} times` : 'once'} instead.`),
@@ -294,12 +294,13 @@ export const SLIDES = [
     id: 'sides', title: 'Radiant vs Dire', why: 'needs games on both sides', available: (r) => r.sides?.radiant.games > 0 && r.sides?.dire.games > 0,
     render(r) {
       const s = r.sides;
-      const side = (label, x) => card(h('div', { class: 'row spread' }, h('b', {}, label), h('span', { class: wrClass(x.winRate) }, pct(x.winRate, 1))), bar(x.share), h('div', { class: 'sub' }, `${fmt(x.games)} matches, ${pct(x.share)} of your games`));
-      return slide('Which side', s.gap >= 0 ? 'You are a Radiant player' : 'You are a Dire player',
+      const side = (label, x) => card(h('div', { class: 'row spread' }, h('b', {}, label), h('span', { class: wrClass(x.winRate) }, `${pct(x.winRate, 1)} wins`)), bar(x.share), h('div', { class: 'sub' }, `${fmt(x.games)} matches, ${pct(x.share)} of your games`));
+      const even = Math.abs(s.gap) < 0.0005; // rounds to 0.0 points
+      return slide('Which side', even ? 'Same win rate on both sides' : s.gap > 0 ? 'You win more as Radiant' : 'You win more as Dire',
         side('Radiant', s.radiant), side('Dire', s.dire),
-        h('p', {}, s.gap >= 0
-          ? `Radiant: ${s.gap === 0 ? 'no gap' : `+${(s.gap * 100).toFixed(1)}%`} compared to Dire`
-          : `Dire: +${(-s.gap * 100).toFixed(1)}% compared to Radiant`),
+        h('p', {}, even ? 'No gap between Radiant and Dire.' : s.gap > 0
+          ? `Radiant: +${(s.gap * 100).toFixed(1)} points compared to Dire`
+          : `Dire: +${(-s.gap * 100).toFixed(1)} points compared to Radiant`),
         note('The gap is the difference in win rate, in percentage points.'));
     },
   },
@@ -314,7 +315,8 @@ export const SLIDES = [
         st.loss && card(h('div', { class: 'kicker' }, 'Longest loss streak'), h('div', { class: 'hero-num loss' }, st.loss.length), h('div', { class: 'sub' }, dates(st.loss))),
         t && card(h('div', { class: 'kicker' }, 'Tilt tax'),
           h('div', {}, `Right after a loss: ${pct(t.winRate)} wins. Overall: ${pct(t.overall)}.`),
-          h('b', { class: t.diff >= 0 ? 'win' : 'loss' }, t.diff >= 0 ? `No tilt: +${(t.diff * 100).toFixed(1)} points` : `Tilt tax: ${(t.diff * 100).toFixed(1)} points`),
+          Math.abs(t.diff) < 0.02 ? h('b', {}, 'No real tilt: about the same either way') // under 2 points is noise
+            : h('b', { class: t.diff > 0 ? 'win' : 'loss' }, t.diff > 0 ? `No tilt: +${(t.diff * 100).toFixed(1)} points` : `Tilt tax: ${(t.diff * 100).toFixed(1)} points`),
           note('A game counts when it starts within 60 minutes after your previous (lost) game ended. Needs 5+ games.')));
     },
   },
@@ -336,7 +338,7 @@ export const SLIDES = [
       return slide('Badges', 'Achievements you earned',
         ...r.achievements.map((a) => card(h('div', { class: 'row spread' }, h('b', {}, a.name), h('span', { class: `badge ${a.tier === 'blue' ? '' : a.tier}` }, { purple: 'Rare', blue: 'Uncommon', grey: 'Common' }[a.tier] ?? a.tier)),
           h('div', { class: 'sub' }, a.description), a.detail && h('div', {}, a.detail), a.match && matchLink(a.match.match_id, 'See the match'))),
-        note('Gold badges are rare, outlined ones are uncommon, grey ones are common.'));
+        note('Filled badges are rare, coloured ones are uncommon, grey ones are common.'));
     },
   },
   {
@@ -368,7 +370,7 @@ export const SLIDES = [
       const p = r.party;
       const duo = (f) => h('div', { class: 'duo' }, avatar(r.profile.avatar, r.profile.name), '+', avatar(f.peer.avatarfull, f.peer.personaname));
       const cardFor = (title, f, text, extra) => f && card(h('div', { class: 'kicker' }, title), duo(f), h('b', {}, f.peer.personaname ?? `Player ${f.peer.account_id}`), h('div', { class: 'sub' }, text), extra);
-      return h('div', { class: 'slide' }, h('div', { class: 'kicker' }, 'Wrapped Party'), h('h2', {}, 'The people you queue with'),
+      return h('div', { class: 'slide' }, h('h2', {}, 'The people you queue with'),
         h('div', { class: 'cards-party' },
           cardFor('Ride or Die', p.rideOrDie, `${p.rideOrDie.games} games together`),
           cardFor('Lucky Charm', p.luckyCharm, p.luckyCharm && `${pct(p.luckyCharm.winRate)} win rate together over ${p.luckyCharm.games} games`),
@@ -394,10 +396,10 @@ export const SLIDES = [
     render(r) {
       const tm = r.timeMachine;
       const { current: c, previous: p } = tm;
-      const end = new Date(tm.year, tm.range.month, tm.range.day).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+      const end = new Date(tm.year, tm.range.month, tm.range.day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
       const arrow = (a, b) => (typeof a !== 'number' || typeof b !== 'number' || a === b ? h('span', {}, '–') : a > b ? h('span', { class: 'up' }, '▲') : h('span', { class: 'down' }, '▼'));
       const rows = [
-        ['Hours', (x) => fmt(x.hours, 1), 'hours'], ['Matches', (x) => fmt(x.matches), 'matches'], ['Win rate', (x) => pct(x.winRate, 1), 'winRate'],
+        ['Hours', (x) => fmt(x.hours, x.hours < 10 ? 1 : 0), 'hours'], ['Matches', (x) => fmt(x.matches), 'matches'], ['Win rate', (x) => pct(x.winRate, 1), 'winRate'],
         ['KDA', (x) => fmt(x.kda, 2), 'kda'], ['GPM', (x) => fmt(x.gpm), 'gpm'], ['Main hero', (x) => (x.mainHero == null ? '–' : heroName(r, x.mainHero)), null],
         ['Est. MMR change', (x) => (x.mmr == null ? '–' : signed(x.mmr)), 'mmr'],
       ];
@@ -406,6 +408,19 @@ export const SLIDES = [
           h('tbody', {}, rows.map(([label, f, key]) => h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, f(p)), h('td', {}, h('b', {}, f(c))), h('td', {}, key ? arrow(c[key], p[key]) : ''))))),
         h('p', { class: 'sub' }, tm.range.ended ? 'Full year, both years' : h('time', {}, `Jan 1 to ${end}, both years`)),
         note(`Uses the ${MODE_LABELS[r.mode]} filter for both years. The MMR figure is the same wins-minus-losses estimate as on the ranked slide.`));
+    },
+  },
+  {
+    id: 'identity', title: 'Your year in one line', why: 'no matches', available: (r) => r.count > 0 && !!r.identity,
+    render(r) {
+      return h('div', { class: 'slide identity' },
+        h('div', { class: 'identity-title' }, r.identity.title),
+        h('div', { class: 'identity-type' }, r.identity.type),
+        h('div', { class: 'row wrap' },
+          r.loyalty && h('span', { class: 'pill' }, `${r.loyalty.label}, ${pct(r.loyalty.share)} on ${heroName(r, r.loyalty.hero_id)}`),
+          r.era && h('span', { class: 'pill' }, r.era.name),
+          h('span', { class: 'pill' }, `${fmt(r.played.hours)} hours`)),
+        note('Picked from your standout stats this year: the title from one, the player type from another.'));
     },
   },
   { id: 'share', title: 'Your Wrapped card', why: '', available: (r) => r.count > 0, render: shareSlide },
@@ -470,7 +485,9 @@ function countUp(root) {
 }
 
 // ---------------------------------------------------------------- the player
-// els: { story, bars, modes, slide, pauseBtn, dialog, dialogTitle, dialogBody, dialogClose }
+// Each slide's glow colour: sky = overview, violet = heroes, coral = curses, emerald = ranked and summary, amber = friends.
+const MOOD = { identity: 'emerald', heroes: 'violet', roles: 'violet', journey: 'violet', bests: 'violet', achievements: 'violet', cursed: 'coral', streaks: 'coral', boast: 'coral', modes: 'emerald', share: 'emerald', party: 'amber', twin: 'amber' };
+// els: { story, bars, modes, who, count, slide, pauseBtn, prevBtn, nextBtn, dialog, dialogTitle, dialogBody, dialogClose }
 // app: { mode, expanded, autoTurbo, demo, loadingBenchmarks, setMode, toggleExpanded, refresh, back }
 export function createStory(els, app) {
   let report = null;
@@ -480,11 +497,12 @@ export function createStory(els, app) {
   let holding = false;
   const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  const isPaused = () => userPaused || holding || els.dialog.open || document.hidden;
+  let reading = false; // the visitor scrolled this slide: let them read before it moves on
+  const isPaused = () => userPaused || holding || reading || els.dialog.open || document.hidden;
   const syncPause = () => {
     els.story.classList.toggle('paused', isPaused());
     els.pauseBtn.setAttribute('aria-pressed', String(userPaused));
-    els.pauseBtn.textContent = userPaused ? '▶' : '❚❚';
+    els.pauseBtn.textContent = userPaused ? 'Play' : 'Pause';
     els.pauseBtn.setAttribute('aria-label', userPaused ? 'Resume slideshow' : 'Pause slideshow');
   };
 
@@ -515,25 +533,26 @@ export function createStory(els, app) {
     const ctx = { ...app, popup };
     let node;
     try { node = s.render(report, ctx); } catch (e) { console.error(`Slide ${s.id} failed`, e); node = h('div', { class: 'slide' }, h('h2', {}, s.title), h('p', { class: 'sub' }, 'This slide could not be drawn.')); }
+    if (s.id !== 'intro') node.prepend(h('span', { class: 'slide-badge' }, s.title));
     els.slide.replaceChildren(node);
     els.slide.setAttribute('aria-label', `${s.title}, slide ${index + 1} of ${slides.length}`);
     els.slide.scrollTop = 0;
+    els.story.dataset.mood = MOOD[s.id] ?? 'sky';
+    els.count.textContent = `${index + 1} / ${slides.length}`;
+    els.prevBtn.disabled = index === 0;
+    const last = index === slides.length - 1;
+    els.nextBtn.textContent = last ? 'Watch again' : 'Next';
+    els.status.textContent = `Slide ${index + 1} of ${slides.length}: ${s.title}`; // read out on Next/Back
+    reading = false;
+    requestAnimationFrame(markScroll);
     paintBars();
     syncPause();
     if (!calm()) celebrate(node);
   }
 
-  // Wrapped-style entrances: headline words pop in one by one, and every number on the slide counts up fast.
+  // Entrance: the slide fades up once, and every number on it counts up fast.
   function celebrate(node) {
-    const title = node.querySelector(':scope > h2');
-    if (title && !title.children.length) {
-      const words = title.textContent.split(' ');
-      title.replaceChildren(...words.flatMap((w, i) => {
-        const span = h('span', { class: 'w' }, w);
-        span.style.animationDelay = `${0.08 + i * 0.07}s`;
-        return i ? [' ', span] : [span];
-      }));
-    }
+    node.classList.add('enter'); // one quick fade-up for the whole slide
     countUp(node);
   }
 
@@ -582,14 +601,23 @@ export function createStory(els, app) {
   });
   document.addEventListener('visibilitychange', syncPause);
   els.pauseBtn.addEventListener('click', () => { userPaused = !userPaused; syncPause(); });
+  els.prevBtn.addEventListener('click', () => prev());
+  els.nextBtn.addEventListener('click', () => (index === slides.length - 1 ? go(0, false) : next()));
+  const markScroll = () => els.slide.classList.toggle('more', els.slide.scrollTop + els.slide.clientHeight < els.slide.scrollHeight - 8);
+  els.slide.addEventListener('scroll', () => {
+    markScroll();
+    if (els.slide.scrollTop > 8 && !reading) { reading = true; syncPause(); }
+  }, { passive: true });
   els.dialogClose.addEventListener('click', () => els.dialog.close());
   els.dialog.addEventListener('close', syncPause);
+  els.dialog.addEventListener('click', (e) => { if (e.target === els.dialog) els.dialog.close(); }); // backdrop tap
 
   return {
     // Show the story for a report, optionally keeping the current slide (mode change, benchmarks arriving).
     show(r, { keep = false } = {}) {
       const id = keep ? slides[index]?.id : null;
       report = r;
+      els.who.textContent = `${r.profile.name ?? 'Player'}'s Wrapped`;
       build();
       paintModes();
       index = Math.max(0, slides.findIndex((s) => s.id === id));

@@ -52,7 +52,7 @@ export function avatar(url, name, big = false, crossOrigin = false) {
 export function portrait(constants, heroId, big = false) {
   const path = constants?.heroes?.[heroId]?.img;
   if (typeof path !== 'string' || !path.startsWith('/')) return null;
-  const img = h('img', { class: `portrait${big ? ' big' : ''}`, src: C.CDN + path, alt: '', loading: 'lazy' });
+  const img = h('img', { class: `portrait${big ? ' big' : ''}`, src: C.CDN + path, alt: '', loading: big ? 'eager' : 'lazy' });
   img.addEventListener('error', () => img.remove());
   return img;
 }
