@@ -231,6 +231,7 @@ img { max-width: 100%; }
 .identity > :last-child { margin-bottom: auto; }
 .identity-title { font-weight: 900; font-size: clamp(3rem, 15vw, 4.2rem); line-height: 0.95; letter-spacing: -0.035em; color: var(--accent); text-wrap: balance; }
 .identity-type { font-weight: 800; font-size: var(--fs-lg); line-height: 1.25; letter-spacing: -0.015em; }
+.identity-quote { margin: 0; max-width: 30ch; font-size: 1.02rem; font-weight: 600; font-style: italic; line-height: 1.4; color: var(--muted); }
 .hero-name { font-weight: 900; font-size: clamp(2rem, 9vw, 2.5rem); line-height: 1; letter-spacing: -0.025em; color: var(--accent); }
 .sub { color: var(--muted); font-size: var(--fs-sm); line-height: 1.48; }
 .slide > p { margin: 0; }
@@ -300,6 +301,26 @@ button.hero-row, .row-main { cursor: pointer; }
 .hero-row .stat b { font-size: 1.1rem; }
 .row-main { width: 100%; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
 .round-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 1.3rem; font-weight: 700; line-height: 1; align-self: center; }
+
+/* achievements: six rarity tiers, each with its own colour */
+.t0 { --tier: #9ca3af; } /* Common */
+.t1 { --tier: #34d399; } /* Uncommon */
+.t2 { --tier: #38bdf8; } /* Rare */
+.t3 { --tier: #a78bfa; } /* Epic */
+.t4 { --tier: #fbbf24; } /* Legendary */
+.t5 { --tier: #fb7185; } /* One of One */
+.tier-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--tier); color: var(--tier); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.ach { display: grid; gap: 3px; align-content: start; text-align: left; padding: 10px 12px; border-radius: var(--r-row); background: var(--raised); border: 1px solid color-mix(in srgb, var(--tier) 45%, transparent); color: var(--text); }
+.ach.t4 { background: color-mix(in srgb, var(--tier) 9%, var(--card)); }
+.ach.t5 { background: color-mix(in srgb, var(--tier) 14%, var(--card)); border-width: 2px; box-shadow: 0 6px 18px color-mix(in srgb, var(--tier) 28%, transparent); }
+.tier-name { color: var(--tier); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ach-name { font-size: 0.86rem; font-weight: 800; line-height: 1.2; }
+.ach-value { font-size: 0.78rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.ach-next { font-size: 0.68rem; color: var(--faint); }
+.ladder { display: grid; gap: 4px; margin: var(--space-2) 0; }
+.rung { display: flex; justify-content: space-between; gap: var(--space-3); padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.8rem; }
+.rung.reached { border-color: var(--tier); background: color-mix(in srgb, var(--tier) 12%, transparent); font-weight: 700; }
 
 /* charts */
 .bar { height: 8px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.1); overflow: hidden; }

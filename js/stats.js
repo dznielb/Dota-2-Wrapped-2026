@@ -4,7 +4,7 @@
 import * as C from './config.js';
 import { eraOf } from '../data/hero-eras.js';
 import { COMPARISONS } from '../data/comparisons.js';
-import { ACHIEVEMENTS } from '../data/achievements.js';
+import { ACHIEVEMENTS, TIERS } from '../data/achievements.js';
 import { TITLES, TYPES } from '../data/titles.js';
 
 // ---------------------------------------------------------------- basics
@@ -24,6 +24,9 @@ export const isRadiant = (m) => m.player_slot < 128;
 export const isWin = (m) => isRadiant(m) === m.radiant_win;
 export const isTurbo = (m) => m.game_mode === C.TURBO_MODE;
 export const isParsed = (m) => m.version != null;
+// Bot, event and new-player lobbies (and event game modes) have boosted gold/XP or bot opponents, so their
+// numbers are not real records: they still count as games played, but never as a best or a badge.
+export const isOddLobby = (m) => [4, 12, 14].includes(m.lobby_type) || m.game_mode === 19;
 export const matchUrl = (id) => `https://www.opendota.com/matches/${id}`;
 export const heroName = (constants, id) => constants?.heroes?.[id]?.name ?? `Hero ${id}`;
 
@@ -375,7 +378,8 @@ const BEST_FIELDS = [
   ['gold_per_min', 'Best GPM'], ['xp_per_min', 'Best XPM'], ['kills', 'Most kills'], ['hero_damage', 'Most hero damage'],
   ['tower_damage', 'Most tower damage'], ['hero_healing', 'Most healing'], ['duration', 'Longest game'],
 ];
-export function personalBests(ms) {
+export function personalBests(games) {
+  const ms = games.filter((m) => !isOddLobby(m));
   return BEST_FIELDS.map(([field, label]) => {
     const m = ms.reduce((best, x) => (x[field] != null && (!best || x[field] > best[field]) ? x : best), null);
     return m && m[field] > 0 ? { field, label, value: m[field], match: m, win: isWin(m) } : { field, label, value: null };
@@ -400,16 +404,25 @@ export function itemStats(ms, items = {}) {
   };
 }
 
-export function achievements(ctx) {
+// Index of the highest tier the value reaches (beats, for lower-is-better badges), or -1. null tiers are skipped.
+export function tierFor(value, tiers, lower = false) {
+  let reached = -1;
+  tiers.forEach((t, i) => { if (t != null && (lower ? value <= t : value >= t)) reached = i; });
+  return reached;
+}
+
+// Every badge the player reached, highest tier first, with the next threshold to chase.
+export function achievements(ctx, list = ACHIEVEMENTS) {
   const out = [];
-  for (const a of ACHIEVEMENTS) {
-    const res = a.check(ctx);
-    for (const r of [res].flat().filter(Boolean)) {
-      out.push({ name: r.name ?? a.name, tier: a.tier, description: a.description, detail: r.detail ?? '', match: r.match ?? null });
-    }
+  for (const a of list) {
+    const m = a.measure(ctx);
+    if (!m || !Number.isFinite(m.value)) continue;
+    const tier = tierFor(m.value, a.tiers, a.lower);
+    if (tier < 0) continue;
+    const next = a.tiers.slice(tier + 1).find((t) => t != null) ?? null;
+    out.push({ name: m.name ?? a.name, what: a.what, unit: a.unit, value: m.value, tier, tierName: TIERS[tier], next, tiers: a.tiers, lower: !!a.lower, match: m.match ?? null });
   }
-  const order = { purple: 0, blue: 1, grey: 2 };
-  return out.sort((a, b) => order[a.tier] - order[b.tier]);
+  return out.sort((x, y) => y.tier - x.tier);
 }
 
 // ---------------------------------------------------------------- parsed extras
@@ -540,8 +553,9 @@ export function dotaEra(ms) {
 }
 
 export function yearTitle(f) {
-  const best = (list) => list.map((r) => ({ text: r.text, score: r.score(f) })).sort((a, b) => b.score - a.score)[0].text;
-  return { title: best(TITLES), type: best(TYPES) };
+  const best = (list) => list.map((r) => ({ ...r, value: r.score(f) })).sort((a, b) => b.value - a.value)[0];
+  const title = best(TITLES);
+  return { title: title.text, quote: title.quote ?? '', type: best(TYPES).text };
 }
 
 // Candidate lists: each entry scores 0..1 and the top scorer is shown.
@@ -618,8 +632,9 @@ export function buildReport(raw, mode = C.DEFAULT_MODE) {
     : { standard: personalBests(view), turbo: personalBests(filterMode(yearAll, 'turbo')) };
   r.items = itemStats(view, constants.items);
   r.achievements = achievements({
-    view, all: yearAll, totals: r.totals, heroes: heroStats(view), items: r.items,
-    heroName: (id) => heroName(constants, id), isWin,
+    view, real: view.filter((m) => !isOddLobby(m)), normal: view.filter((m) => !isOddLobby(m) && !isTurbo(m)), all: yearAll, totals: r.totals, heroes: heroStats(view), items: r.items,
+    heroName: (id) => heroName(constants, id), isWin, streaks: r.streaks, hours: r.played.hours,
+    mmr: r.ranked.mmr?.change ?? null, parsed: (f) => fieldSum(raw.totals, f),
   });
   r.parsed = parsedExtras(yearAll, raw.totals, raw.wordcloud);
   const summaries = friendSummaries(raw.friends ?? [], range);
@@ -633,9 +648,15 @@ export function buildReport(raw, mode = C.DEFAULT_MODE) {
   const known = r.habits.partyKnown;
   const features = {
     matches: view.length, hours: r.played.hours, winRate: view.filter(isWin).length / view.length, kda: r.totals.kda,
-    deathsPerGame: r.totals.perMatch.deaths, towerDamagePerMin: r.totals.towerDamagePerMin, healingPerMin: r.totals.healingPerMin,
+    deathsPerGame: r.totals.perMatch.deaths, killsPerGame: r.totals.perMatch.kills, assistsPerGame: r.totals.perMatch.assists,
+    avgGpm: mean(view.filter((m) => !isTurbo(m)).map((m) => m.gold_per_min)), // Turbo gold is doubled, so it never counts
+    avgMinutes: r.totals.minutes / view.length, heroPool: heroStats(view).length,
+    towerDamagePerMin: r.totals.towerDamagePerMin, healingPerMin: r.totals.healingPerMin,
     longestWin: r.streaks.win?.length ?? 0, longestLoss: r.streaks.loss?.length ?? 0,
     nightShare: view.filter((m) => new Date(m.start_time * 1000).getHours() < 6).length / view.length,
+    morningShare: view.filter((m) => { const hr = new Date(m.start_time * 1000).getHours(); return hr >= 6 && hr < 12; }).length / view.length,
+    weekendShare: view.filter((m) => [0, 6].includes(new Date(m.start_time * 1000).getDay())).length / view.length,
+    tiltDiff: r.tilt?.diff ?? 0, radiantGap: r.sides.gap ?? 0,
     turboShare: view.filter(isTurbo).length / view.length,
     rankedShare: view.filter((m) => m.lobby_type === C.RANKED_LOBBY).length / view.length,
     loyaltyShare: r.loyalty?.share ?? 0,

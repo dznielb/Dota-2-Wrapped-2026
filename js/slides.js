@@ -6,6 +6,7 @@ import * as C from './config.js';
 import * as S from './stats.js';
 import { h, fmt, pct, shortDate, dayLabel, clock, hoursText, kda, hourLabel, avatar, portrait, rankIcon, itemIcon } from './dom.js';
 import { shareSlide } from './share.js';
+import { TIERS } from '../data/achievements.js';
 
 // ---------------------------------------------------------------- shared bits
 const heroName = (r, id) => S.heroName(r.constants, id);
@@ -334,11 +335,24 @@ export const SLIDES = [
   },
   {
     id: 'achievements', title: 'Achievements', why: 'none earned yet', available: (r) => r.achievements?.length > 0,
-    render(r) {
-      return slide('Badges', 'Achievements you earned',
-        ...r.achievements.map((a) => card(h('div', { class: 'row spread' }, h('b', {}, a.name), h('span', { class: `badge ${a.tier === 'blue' ? '' : a.tier}` }, { purple: 'Rare', blue: 'Uncommon', grey: 'Common' }[a.tier] ?? a.tier)),
-          h('div', { class: 'sub' }, a.description), a.detail && h('div', {}, a.detail), a.match && matchLink(a.match.match_id, 'See the match'))),
-        note('Filled badges are rare, coloured ones are uncommon, grey ones are common.'));
+    render(r, app) {
+      const list = r.achievements;
+      const tally = TIERS.map((t, i) => [t, i, list.filter((a) => a.tier === i).length]).filter(([, , n]) => n).reverse();
+      // Tapping a badge shows its whole ladder, with the tier you reached marked.
+      const ladder = (a) => h('div', {},
+        h('p', {}, a.what),
+        h('div', { class: 'ladder' }, TIERS.map((t, i) => a.tiers[i] != null && h('div', { class: `rung t${i}${i === a.tier ? ' reached' : ''}` },
+          h('span', { class: 'tier-name' }, t), h('span', {}, `${a.lower ? 'under ' : ''}${fmt(a.tiers[i])} ${a.unit}`)))),
+        h('p', {}, `You: ${fmt(a.value)} ${a.unit}`),
+        a.match && matchLink(a.match.match_id, 'See the game'));
+      return slide('Badges', `${list.length} badges earned`,
+        h('div', { class: 'row wrap' }, tally.map(([t, i, n]) => h('span', { class: `tier-pill t${i}` }, `${n} ${t}`))),
+        h('div', { class: 'ach-grid' }, list.map((a) => h('button', { class: `ach t${a.tier}`, type: 'button', 'aria-label': `${a.name}: ${a.tierName}, ${fmt(a.value)} ${a.unit}. Show all tiers.`, onclick: () => app.popup(a.name, ladder(a)) },
+          h('span', { class: 'tier-name' }, a.tierName),
+          h('b', { class: 'ach-name' }, a.name),
+          h('span', { class: 'ach-value' }, `${fmt(a.value)} ${a.unit}`),
+          h('span', { class: 'ach-next' }, a.next != null ? `next: ${fmt(a.next)}` : 'top tier')))),
+        note('Six tiers per badge: Common, Uncommon, Rare, Epic, Legendary and One of One. You get the highest one you reached. Gold, XP and farm badges only count normal (non-Turbo) games. Tap a badge to see every tier.'));
     },
   },
   {
@@ -416,11 +430,12 @@ export const SLIDES = [
       return h('div', { class: 'slide identity' },
         h('div', { class: 'identity-title' }, r.identity.title),
         h('div', { class: 'identity-type' }, r.identity.type),
+        r.identity.quote && h('p', { class: 'identity-quote' }, `“${r.identity.quote}”`),
         h('div', { class: 'row wrap' },
           r.loyalty && h('span', { class: 'pill' }, `${r.loyalty.label}, ${pct(r.loyalty.share)} on ${heroName(r, r.loyalty.hero_id)}`),
           r.era && h('span', { class: 'pill' }, r.era.name),
           h('span', { class: 'pill' }, `${fmt(r.played.hours)} hours`)),
-        note('Picked from your standout stats this year: the title from one, the player type from another.'));
+        note('Picked from your standout stats this year: the title (and its quote) from one, the player type from another.'));
     },
   },
   { id: 'share', title: 'Your Wrapped card', why: '', available: (r) => r.count > 0, render: shareSlide },
