@@ -13,15 +13,15 @@
 <body>
 
 <main id="landing" class="screen" hidden>
-  <h1>Dota Wrapped <span id="landing-year"></span></h1>
-  <p>Your year in Dota 2, built from your public matches on OpenDota. No login, no tracking.</p>
+  <h1>Dota Wrapped<br><span id="landing-year"></span></h1>
+  <p class="lede">Your year in Dota 2.</p>
   <form id="landing-form">
-    <label for="player-input" class="sub" style="flex-basis:100%">Dota Friend ID, Steam ID, or a link to your OpenDota / Dotabuff / Stratz profile</label>
+    <label for="player-input" class="field-label">Friend ID or profile link</label>
     <input id="player-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
     <button class="btn" type="submit">Show my Wrapped</button>
   </form>
   <p id="landing-error" class="error" role="alert" hidden></p>
-  <p><a href="?demo=1">See a demo with sample data</a></p>
+  <p><a class="demo-link" href="?demo=1">Try the demo</a></p>
   <p class="foot">Not affiliated with Valve or Spotify. Data from OpenDota.</p>
 </main>
 
@@ -29,7 +29,7 @@
   <h1 id="loading-title">Loading your matches…</h1>
   <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-meter"><i></i></div>
   <p id="loading-label" aria-live="polite"></p>
-  <p class="note">OpenDota allows about one request per second, so this takes up to half a minute the first time.</p>
+  <p class="note">Up to 30 seconds the first time.</p>
 </main>
 
 <main id="problem" class="screen" hidden>
@@ -52,16 +52,14 @@
 <div id="story" hidden>
   <header class="story-top">
     <div class="bars" id="bars" aria-hidden="true"></div>
-    <div class="tools">
-      <div class="modes" id="modes" role="group" aria-label="Game mode filter"></div>
-      <div class="tools-right">
-        <button class="icon-btn" id="pause-btn" type="button" aria-pressed="false" aria-label="Pause slideshow">Pause</button>
-        <button class="icon-btn" id="grid-btn" type="button" aria-label="Show all slides">All slides</button>
-      </div>
-    </div>
+    <div class="modes" id="modes" role="group" aria-label="Game mode filter"></div>
   </header>
   <section id="slide" tabindex="-1" aria-live="polite"></section>
-  <div class="story-foot">Not affiliated with Valve or Spotify. Data from OpenDota.</div>
+  <div class="story-bottom">
+    <button class="icon-btn" id="pause-btn" type="button" aria-pressed="false" aria-label="Pause slideshow">❚❚</button>
+    <span class="story-foot">Not affiliated with Valve or Spotify. Data from OpenDota.</span>
+    <button class="icon-btn" id="grid-btn" type="button" aria-label="Show all slides">All slides</button>
+  </div>
   <div id="grid" hidden></div>
 </div>
 
