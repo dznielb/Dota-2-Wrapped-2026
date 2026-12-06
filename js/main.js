@@ -18,7 +18,7 @@ const ID_ERRORS = {
 
 function show(name) {
   for (const s of ['landing', 'loading', 'problem', 'story']) $(s).hidden = s !== name;
-  document.title = name === 'story' ? `Dota Wrapped ${state.raw?.year ?? C.YEAR}` : 'Dota Wrapped';
+  document.title = `Dota Wrapped ${name === 'story' ? state.raw?.year ?? C.YEAR : C.YEAR}`;
 }
 
 function problem({ title = 'Something went wrong', message, help = false, retry, retryLabel = 'Try again' }) {

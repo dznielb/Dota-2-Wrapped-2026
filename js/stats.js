@@ -25,7 +25,7 @@ export const isWin = (m) => isRadiant(m) === m.radiant_win;
 export const isTurbo = (m) => m.game_mode === C.TURBO_MODE;
 export const isParsed = (m) => m.version != null;
 // Bot, event and new-player lobbies (and event game modes) have boosted gold/XP or bot opponents, so their
-// numbers are not real records: they still count as games played, but never as a best or a badge.
+// numbers are not real records: they only count in the All view, and never as a best or a badge.
 export const isOddLobby = (m) => [4, 12, 14].includes(m.lobby_type) || m.game_mode === 19;
 export const matchUrl = (id) => `https://www.opendota.com/matches/${id}`;
 export const heroName = (constants, id) => constants?.heroes?.[id]?.name ?? `Hero ${id}`;
@@ -36,19 +36,20 @@ export const yearMatches = (raw) => inRange(raw.matches ?? [], yearBounds(raw.ye
 
 export function filterMode(ms, mode) {
   switch (mode) {
-    case 'standard': return ms.filter((m) => !isTurbo(m));
+    case 'standard': return ms.filter((m) => !isTurbo(m) && !isOddLobby(m)); // event stats (700 last hits, 0 kills) would skew every average
     case 'ranked': return ms.filter((m) => m.lobby_type === C.RANKED_LOBBY);
-    case 'normal': return ms.filter((m) => m.lobby_type === C.NORMAL_LOBBY && !isTurbo(m));
+    case 'normal': return ms.filter((m) => m.lobby_type === C.NORMAL_LOBBY && !isTurbo(m) && !isOddLobby(m));
     case 'turbo': return ms.filter(isTurbo);
     default: return ms;
   }
 }
 
-// Players who almost only play Turbo start in Turbo mode.
+// Players who almost only play Turbo start in Turbo mode; players with only bot or event games start in All.
 export function autoMode(yearMs) {
   const turbo = yearMs.filter(isTurbo).length;
-  const other = yearMs.length - turbo;
-  return other < C.AUTO_TURBO_MAX_OTHER && turbo >= C.AUTO_TURBO_MIN_TURBO ? 'turbo' : C.DEFAULT_MODE;
+  const other = filterMode(yearMs, 'standard').length;
+  if (other < C.AUTO_TURBO_MAX_OTHER && turbo >= C.AUTO_TURBO_MIN_TURBO) return 'turbo';
+  return other || !yearMs.length ? C.DEFAULT_MODE : 'all';
 }
 
 // ---------------------------------------------------------------- ranks
@@ -569,7 +570,7 @@ export function boastAndRoast(r) {
     const b = best.rating.best;
     boasts.push({ score: b.percentile / 100 - 0.02, text: `Top ${b.topPct}% ${b.label} on ${name(best.hero_id)}`, sub: 'Your best stat against OpenDota benchmarks.' });
   }
-  if (r.streaks?.win) boasts.push({ score: Math.min(1, r.streaks.win.length / 20) * 0.8, text: `${r.streaks.win.length} wins in a row`, sub: 'Your longest win streak this year.' });
+  if (r.streaks?.win?.length >= 3) boasts.push({ score: Math.min(1, r.streaks.win.length / 20) * 0.8, text: `${r.streaks.win.length} wins in a row`, sub: 'Your longest win streak this year.' });
   const star = r.heroes[0];
   if (star && star.winRate > 0.5) boasts.push({ score: (star.winRate - 0.5) * 2, text: `${Math.round(star.winRate * 100)}% win rate on ${name(star.hero_id)}`, sub: `Over ${star.games} games.` });
   if (r.habits?.hour.best && r.habits.hour.best.winRate > 0.5) boasts.push({ score: (r.habits.hour.best.winRate - 0.5) * 1.5, text: `You win ${Math.round(r.habits.hour.best.winRate * 100)}% of games at ${String(r.habits.hour.best.key).padStart(2, '0')}:00`, sub: 'Your best hour of the day.' });
@@ -581,7 +582,7 @@ export function boastAndRoast(r) {
   if (deathWin && deathWin.deaths >= 15) roasts.push({ score: Math.min(1, deathWin.deaths / 30) * 0.7, text: `${deathWin.deaths} deaths in a win`, sub: `On ${name(deathWin.hero_id)}. Carried by your team.`, match: deathWin });
   const cursed = r.cursed[0];
   if (cursed && cursed.winRate < 0.5) roasts.push({ score: (0.5 - cursed.winRate) * 2, text: `${Math.round(cursed.winRate * 100)}% win rate on ${name(cursed.hero_id)}`, sub: `Over ${cursed.games} games. It is not your hero.` });
-  if (r.streaks?.loss) roasts.push({ score: Math.min(1, r.streaks.loss.length / 20) * 0.8, text: `${r.streaks.loss.length} losses in a row`, sub: 'Your longest loss streak this year.' });
+  if (r.streaks?.loss?.length >= 3) roasts.push({ score: Math.min(1, r.streaks.loss.length / 20) * 0.8, text: `${r.streaks.loss.length} losses in a row`, sub: 'Your longest loss streak this year.' });
   if (r.dead) roasts.push({ score: Math.min(1, r.dead.hours / 150) * 0.5, text: `About ${Math.round(r.dead.hours)} hours spent dead`, sub: 'Estimated from your deaths and average respawn time.' });
 
   const top = (l) => l.sort((a, b) => b.score - a.score)[0] ?? null;

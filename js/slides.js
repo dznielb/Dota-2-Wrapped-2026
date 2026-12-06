@@ -23,11 +23,11 @@ const matchLink = (id, label = 'Match') => h('a', { href: S.matchUrl(id), target
 const signed = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`;
 const MODE_LABELS = { standard: 'Standard', ranked: 'Ranked', normal: 'Normal', turbo: 'Turbo', all: 'All' };
 const MODE_NOTES = {
-  standard: 'Standard: every game except Turbo.',
+  standard: 'Standard: every game except Turbo, bot and event games.',
   ranked: 'Ranked: ranked lobbies only.',
   normal: 'Normal: unranked lobbies, no Turbo.',
   turbo: 'Turbo: Turbo games only. Percentile badges are hidden because the benchmarks are for normal-length games.',
-  all: 'All: every mode together, Turbo included. Percentile badges are hidden because the benchmarks are for normal-length games.',
+  all: 'All: every game together, Turbo, bot and event games included. Percentile badges are hidden because the benchmarks are for normal-length games.',
 };
 const allModes = () => h('span', { class: 'pill' }, 'all modes');
 
@@ -115,9 +115,9 @@ function heroRow(r, hero, app) {
 function heroesSlide(r, app) {
   const shown = r.heroes.slice(0, app.expanded ? C.TOP_HEROES_EXPANDED : C.TOP_HEROES);
   const waiting = r.ratingsOn && shown.some((x) => !x.rating && x.games >= C.MIN_GAMES) && app.loadingBenchmarks;
-  return slide('Your heroes', `Your top ${shown.length} heroes`,
+  return slide('Your heroes', `Your best ${shown.length} heroes`,
     ...shown.map((x) => heroRow(r, x, app)),
-    r.heroes.length > C.TOP_HEROES && h('button', { class: 'round-btn', type: 'button', 'aria-label': app.expanded ? 'Show top 5' : 'Show top 10',
+    r.heroes.length > C.TOP_HEROES && h('button', { class: 'round-btn', type: 'button', 'aria-label': app.expanded ? 'Show best 5' : 'Show best 10',
       onclick: () => app.toggleExpanded() }, app.expanded ? '−' : '+'),
     waiting && h('p', { class: 'note' }, 'Loading percentiles…'),
     !r.ratingsOn && note(MODE_NOTES[r.mode]),
@@ -255,7 +255,7 @@ export const SLIDES = [
         note('KDA = (kills + assists) ÷ max(deaths, 1). Gold and XP are your per-minute averages × minutes played. Per-minute values divide by total minutes played.'));
     },
   },
-  { id: 'heroes', title: 'Top heroes', why: 'no hero with 5+ games', available: (r) => r.heroes?.length > 0, render: heroesSlide },
+  { id: 'heroes', title: 'Best heroes', why: 'no hero with 5+ games', available: (r) => r.heroes?.length > 0, render: heroesSlide },
   {
     id: 'cursed', title: 'Cursed, nemesis, ally', why: 'no hero with 5+ games',
     available: (r) => r.cursed?.length > 0 || r.nemesisAlly?.nemesis || r.nemesisAlly?.ally, render: cursedSlide,
@@ -434,7 +434,7 @@ export const SLIDES = [
         h('div', { class: 'row wrap' },
           r.loyalty && h('span', { class: 'pill' }, `${r.loyalty.label}, ${pct(r.loyalty.share)} on ${heroName(r, r.loyalty.hero_id)}`),
           r.era && h('span', { class: 'pill' }, r.era.name),
-          h('span', { class: 'pill' }, `${fmt(r.played.hours)} hours`)),
+          h('span', { class: 'pill' }, `${fmt(r.played.hours, r.played.hours < 10 ? 1 : 0)} hours`)),
         note('Picked from your standout stats this year: the title (and its quote) from one, the player type from another.'));
     },
   },

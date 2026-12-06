@@ -1,4 +1,4 @@
-// Last slide: the share card (1080x1920), PNG download, X / Bluesky intents and copy-link.
+// Last slide: the share card (1080x1920), PNG download, copy image, X intent and copy-link.
 // Hero portraits and item icons live on the Steam CDN, which only allows https://www.dota2.com in its CORS
 // header, so the card shows names only. Avatars allow any origin and are exported; if even that fails the
 // export is retried with initials instead of avatars.
@@ -30,7 +30,7 @@ export function buildCard(r, { avatars = true } = {}) {
       cell(fmt(t.kda, 2), 'KDA'), cell(`${fmt(t.avgGpm)}/${fmt(t.avgXpm)}`, 'GPM / XPM'),
       cell(r.sides ? pct(r.sides.radiant.share) : '–', 'Radiant'),
       r.mode === 'all' && cell(pct(turboShare), 'Turbo')), // only the All view has Turbo games in it
-    r.heroes.length > 0 && h('div', {}, h('h3', {}, 'Top heroes'), ordered(r.heroes.slice(0, 5).map((x) => `${heroName(r.constants, x.hero_id)}, ${x.games} games, ${pct(x.winRate)}`))),
+    r.heroes.length > 0 && h('div', {}, h('h3', {}, 'Best heroes'), ordered(r.heroes.slice(0, 5).map((x) => `${heroName(r.constants, x.hero_id)}, ${x.games} games, ${pct(x.winRate)}`))),
     best && h('div', { class: 'sc-row' }, h('b', {}, `Top ${best.rating.overall.topPct}% overall on ${heroName(r.constants, best.hero_id)}`)),
     r.teammates.length > 0 && h('div', {}, h('h3', {}, 'Top teammates'),
       h('div', { class: 'sc-avatars sc-optional' }, r.teammates.slice(0, 3).map((f) => person(f.peer.avatarfull, f.peer.personaname))),
@@ -83,7 +83,7 @@ async function render(r, avatars) {
   }
 }
 
-async function downloadPng(r) {
+async function makePng(r) {
   let canvas;
   try {
     canvas = await render(r, true);
@@ -91,7 +91,11 @@ async function downloadPng(r) {
   } catch {
     canvas = await render(r, false); // names only
   }
-  const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+  return new Promise((res) => canvas.toBlob(res, 'image/png'));
+}
+
+async function downloadPng(r) {
+  const blob = await makePng(r);
   const a = h('a', { href: URL.createObjectURL(blob), download: `dota-wrapped-${r.year}.png` });
   document.body.append(a);
   a.click();
@@ -124,8 +128,15 @@ export function shareSlide(r, app) {
         try { await downloadPng(r); say('Saved. Check your downloads.'); } catch { say('Could not make the image. Take a screenshot of the card instead.'); }
         btn.disabled = false;
       } }, 'Download image'),
+      h('button', { class: 'btn small ghost', type: 'button', onclick: async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        say('Making your image…');
+        // The PNG goes in as a promise so Safari still counts this as the click's own copy.
+        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': makePng(r) })]); say('Image copied. Paste it anywhere.'); } catch { say('Could not copy the image here. Use Download image instead.'); }
+        btn.disabled = false;
+      } }, 'Copy image'),
       h('button', { class: 'btn small ghost', type: 'button', onclick: () => open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`) }, 'Share on X'),
-      h('button', { class: 'btn small ghost', type: 'button', onclick: () => open(`https://bsky.app/intent/compose?text=${encodeURIComponent(`${text} ${link}`)}`) }, 'Share on Bluesky'),
       h('button', { class: 'btn small ghost', type: 'button', onclick: async () => {
         try { await navigator.clipboard.writeText(link); say('Link copied.'); } catch { say(`Copy this link: ${link}`); }
       } }, 'Copy link')),
